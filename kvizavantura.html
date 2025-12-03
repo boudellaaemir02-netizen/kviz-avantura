@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="bs">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Adventure Quiz XP — Sci‑Fi Interface</title>
+<style>
+  :root{
+    --bg:#05060a;
+    --panel:rgba(14,20,30,0.72);
+    --glass:rgba(255,255,255,0.04);
+    --accent:#60e0ff;
+    --accent2:#7cffb2;
+    --muted:#9aa6b2;
+    --glass-border:rgba(96,224,255,0.12);
+  }
+  *{box-sizing:border-box;font-family:Inter,ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial}
+  html,body{height:100%;margin:0;background:linear-gradient(180deg,#051018 0%, #071328 100%);color:#e6f7ff}
+  .wrap{max-width:1100px;margin:36px auto;padding:22px}
+  .hud{display:flex;gap:16px;align-items:center}
+  .brand{flex:1}
+  h1{margin:0;font-weight:700;letter-spacing:0.6px}
+  .subtitle{color:var(--muted);font-size:13px;margin-top:6px}
+
+  .status{display:flex;gap:12px;align-items:center}
+  .xp-pill{background:linear-gradient(90deg,var(--accent),var(--accent2));color:#021; padding:8px 14px;border-radius:999px;font-weight:700;box-shadow:0 6px 24px rgba(96,224,255,0.06)}
+  .controls{display:flex;gap:12px;align-items:center}
+
+  /* main layout */
+  .grid{display:grid;grid-template-columns:1fr 360px;gap:20px;margin-top:20px}
+
+  /* left: quiz area */
+  .panel{background:linear-gradient(180deg,var(--panel),rgba(6,10,16,0.56));border-radius:14px;padding:18px;border:1px solid var(--glass-border);backdrop-filter:blur(6px);box-shadow:0 8px 30px rgba(2,6,23,0.6)}
+  .controls-row{display:flex;gap:12px;align-items:center}
+  select,button{background:transparent;border:1px solid rgba(255,255,255,0.04);color:inherit;padding:10px 12px;border-radius:10px}
+  select{min-width:220px}
+  button.primary{background:linear-gradient(90deg,var(--accent),var(--accent2));color:#032;border:none;padding:10px 14px;border-radius:10px;font-weight:700}
+
+  /* question card */
+  #question-card{margin-top:18px;padding:18px;border-radius:12px;background:linear-gradient(135deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));border:1px solid rgba(255,255,255,0.03)}
+  .q-head{display:flex;justify-content:space-between;align-items:center}
+  .q-text{font-size:18px;margin:12px 0}
+  .options{display:grid;gap:10px}
+  .option{padding:14px;border-radius:10px;background:linear-gradient(180deg,rgba(255,255,255,0.02),rgba(255,255,255,0.01));cursor:pointer;border:1px solid rgba(255,255,255,0.03);transition:transform .12s,box-shadow .12s}
+  .option:hover{transform:translateY(-6px);box-shadow:0 10px 30px rgba(2,6,23,0.45)}
+  .option.correct{outline:3px solid rgba(124,255,178,0.12)}
+  .option.wrong{outline:3px solid rgba(96,224,255,0.08)}
+
+  /* right: sidebar */
+  .sidebar .card{padding:14px;border-radius:12px}
+  .log{height:320px;overflow:auto;padding:12px;background:linear-gradient(180deg,rgba(255,255,255,0.02),transparent);border-radius:10px;border:1px solid rgba(255,255,255,0.03)}
+
+  .progress{height:10px;background:rgba(255,255,255,0.04);border-radius:999px;overflow:hidden;margin-top:8px}
+  .progress > i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));width:0%}
+
+  footer{margin-top:20px;text-align:center;color:var(--muted);font-size:13px}
+
+  /* responsiveness */
+  @media (max-width:980px){.grid{grid-template-columns:1fr}.sidebar{order:2}.panel{order:1}}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="hud">
+      <div class="brand">
+        <h1>Adventure Quiz XP</h1>
+        <div class="subtitle">Futuristički, čisto i moderno sučelje — učite kroz misije</div>
+      </div>
+      <div class="status">
+        <div class="xp-pill">XP: <span id="xp">0</span></div>
+        <div class="controls">
+          <button id="btnReset">Reset</button>
+          <button class="primary" id="btnStart">Započni</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="panel">
+        <div class="controls-row">
+          <div>
+            <label style="color:var(--muted);font-size:13px">Predmet</label><br>
+            <select id="subjectSelect"></select>
+          </div>
+
+          <div>
+            <label style="color:var(--muted);font-size:13px">Težina</label><br>
+            <select id="difficulty">
+              <option value="easy">Lagano</option>
+              <option value="medium">Srednje</option>
+              <option value="hard">Teško</option>
+            </select>
+          </div>
+
+          <div style="margin-left:auto;align-self:end">
+            <div class="progress" title="Napredak pitanja"><i id="progressFill"></i></div>
+            <div style="font-size:12px;color:var(--muted);text-align:right;margin-top:6px">Pitanje <span id="qIndex">0</span>/<span id="qTotal">0</span></div>
+          </div>
+        </div>
+
+        <div id="question-card" style="display:none">
+          <div class="q-head">
+            <div style="color:var(--muted);font-size:13px">Tema: <strong id="topic">-</strong></div>
+            <div style="color:var(--muted);font-size:13px" id="timer">00:00</div>
+          </div>
+
+          <div class="q-text" id="qText">Odaberi predmet i započni kviz.</div>
+          <div class="options" id="options"></div>
+
+          <div style="display:flex;gap:8px;margin-top:12px">
+            <button id="btnSkip">Preskoči</button>
+            <button id="btnClose">Zatvori</button>
+          </div>
+        </div>
+
+      </div>
+
+      <aside class="sidebar panel">
+        <div class="card">
+          <h3 style="margin:0">Dnevnik aktivnosti</h3>
+          <div class="log" id="log"></div>
+        </div>
+
+        <div style="height:12px"></div>
+
+        <div class="card">
+          <h4 style="margin:0">Statistika</h4>
+          <div style="display:flex;gap:8px;margin-top:10px">
+            <div style="flex:1;text-align:center">
+              <div style="font-size:18px;font-weight:700" id="statLevel">1</div>
+              <div style="color:var(--muted);font-size:13px">Level</div>
+            </div>
+            <div style="flex:1;text-align:center">
+              <div style="font-size:18px;font-weight:700" id="statXP">0</div>
+              <div style="color:var(--muted);font-size:13px">Ukupno XP</div>
+            </div>
+          </div>
+        </div>
+
+      </aside>
+    </div>
+
+    <footer>© 2025 Kviz Avantura — Sci‑Fi UI</footer>
+  </div>
+
+<script>
+// --- DATA (iste kao prije, pripremljeno) ---
+let xp = 0; let level = 1; let xpNeeded = 60;
+let current = null; let timerInterval = null; let timeLeft = 0;
+
+const subjects = {
+  "Matematika": {
+    easy:[
+      {q:"5 + 7 = ?", options:["10","12","14"], correct:1},
+      {q:"9 × 3 = ?", options:["27","21","29"], correct:0},
+      {q:"6 + 15 = ?", options:["21","19","20"], correct:0}
+    ],
+    medium:[
+      {q:"Kvadratni korijen od 81?", options:["8","9","7"], correct:1},
+      {q:"48 / 6 = ?", options:["7","6","8"], correct:1},
+      {q:"5 × 14 = ?", options:["60","70","65"], correct:1}
+    ],
+    hard:[
+      {q:"(12×3) - 7 = ?", options:["29","31","36"], correct:0},
+      {q:"Korijen iz 196?", options:["12","14","16"], correct:1},
+      {q:"(45 ÷ 5) × 6 = ?", options:["56","54","52"], correct:1}
+    ]
+  },
+
+  "Historija": {
+    easy:[
+      {q:"Ko je otkrio Ameriku?", options:["Kolumbo","Tesla","Ajnštajn"], correct:0},
+      {q:"Koja zemlja je bila najveće carstvo?", options:["Britanija","Persija","Rim"], correct:0}
+    ],
+    medium:[
+      {q:"Prvi svjetski rat je počeo?", options:["1914","1939","1899"], correct:0},
+      {q:"Ko je bio Napoleon?", options:["Car","Kralj","General"], correct:2}
+    ],
+    hard:[
+      {q:"Stari Rim je osnovan oko?", options:["753. p.n.e.","540. p.n.e.","1200. p.n.e."], correct:0},
+      {q:"Ko je napisao 'Državu'?", options:["Platon","Aristotel","Sokrat"], correct:0}
+    ]
+  },
+
+  "Geografija": {
+    easy:[
+      {q:"Glavni grad Francuske?", options:["Pariz","Berlin","Madrid"], correct:0},
+      {q:"Koji kontinent je najveći?", options:["Afrika","Azija","Evropa"], correct:1}
+    ],
+    medium:[
+      {q:"Najveći okean?", options:["Atlantski","Indijski","Pacifički"], correct:2},
+      {q:"Najviša planina svijeta?", options:["K2","Mont Blanc","Everest"], correct:2}
+    ],
+    hard:[
+      {q:"Koja država ima najveću populaciju?", options:["Indija","Kina","SAD"], correct:1},
+      {q:"Najveća pustinja na planeti?", options:["Sahara","Gobi","Antarktik"], correct:2}
+    ]
+  },
+
+  "Biologija": {
+    easy:[
+      {q:"Proces stvaranja kisika kod biljaka?", options:["Fotosinteza","Fermentacija","Mejoza"], correct:0},
+      {q:"Koja životinja daje mlijeko?", options:["Krava","Zmija","Riba"], correct:0}
+    ],
+    medium:[
+      {q:"Biljke proizvode...?", options:["Kisik","CO2","Azot"], correct:0},
+      {q:"Koji organ koristi mozak najviše?", options:["Srce","Pluća","Mozak"], correct:2}
+    ],
+    hard:[
+      {q:"Koliko kostiju ima odraslo ljudsko tijelo?", options:["206","201","210"], correct:0},
+      {q:"Proces stvaranja hrane kod biljaka zove se?", options:["Fotosinteza","Fermentacija","Mejoza"], correct:0}
+    ]
+  }
+};
+
+// --- UI references ---
+const subjectSelect = document.getElementById('subjectSelect');
+const difficulty = document.getElementById('difficulty');
+const btnStart = document.getElementById('btnStart');
+const btnReset = document.getElementById('btnReset');
+const questionCard = document.getElementById('question-card');
+const qText = document.getElementById('qText');
+const optionsEl = document.getElementById('options');
+const logEl = document.getElementById('log');
+const xpEl = document.getElementById('xp');
+const statXP = document.getElementById('statXP');
+const statLevel = document.getElementById('statLevel');
+const topicEl = document.getElementById('topic');
+const progressFill = document.getElementById('progressFill');
+const qIndexEl = document.getElementById('qIndex');
+const qTotalEl = document.getElementById('qTotal');
+const timerEl = document.getElementById('timer');
+const btnSkip = document.getElementById('btnSkip');
+const btnClose = document.getElementById('btnClose');
+
+// populate subjects
+for(let s in subjects){ let opt = document.createElement('option'); opt.value=s; opt.textContent=s; subjectSelect.appendChild(opt); }
+
+// helpers
+function log(msg){ const p=document.createElement('div'); p.innerHTML=msg; logEl.prepend(p); }
+function updateStats(){ xpEl.textContent = xp; statXP.textContent = xp; statLevel.textContent = level; }
+function startTimer(seconds){ stopTimer(); timeLeft=seconds; timerEl.textContent = `00:${seconds<10? '0'+seconds: seconds}`; timerInterval = setInterval(()=>{ timeLeft--; timerEl.textContent = `00:${timeLeft<10? '0'+timeLeft: timeLeft}`; if(timeLeft<=0){ onTimeout(); } },1000); }
+function stopTimer(){ if(timerInterval){ clearInterval(timerInterval); timerInterval=null; } }
+
+// start quiz
+btnStart.addEventListener('click', ()=> startQuiz());
+btnReset.addEventListener('click', ()=>{ if(confirm('Resetovati napredak?')){ xp=0;level=1;xpNeeded=60; updateStats(); log('Napredak resetovan.'); } });
+btnSkip.addEventListener('click', ()=>{ if(current){ log('Pitanje preskočeno.'); nextQuestion(); } });
+btnClose.addEventListener('click', ()=>{ stopTimer(); questionCard.style.display='none'; current=null; });
+
+function startQuiz(){ const subj = subjectSelect.value; const diff = difficulty.value; const list = subjects[subj][diff]; if(!list || list.length===0){ alert('Nema pitanja za odabranu kombinaciju.'); return; }
+  current = { subj, diff, list: shuffle([...list]), idx:0, correct:0, total: list.length };
+  questionCard.style.display='block'; topicEl.textContent = subj; qTotalEl.textContent = current.total; qIndexEl.textContent = 0; progressFill.style.width='0%'; updateStats(); showQuestion(); }
+
+function showQuestion(){ if(!current) return; if(current.idx>=current.total){ finishQuiz(); return; }
+  const q = current.list[current.idx]; qText.textContent = q.q; optionsEl.innerHTML=''; q.options.forEach((opt,i)=>{
+    const d = document.createElement('div'); d.className='option'; d.textContent=opt; d.onclick = ()=> selectAnswer(i,d,q); optionsEl.appendChild(d);
+  });
+  qIndexEl.textContent = current.idx+1; progressFill.style.width = Math.round((current.idx/current.total)*100)+'%'; startTimer(20);
+}
+
+function selectAnswer(i,elem,q){ stopTimer(); // lock
+  [...optionsEl.children].forEach(c=>c.style.pointerEvents='none');
+  if(i===q.correct){ elem.classList.add('correct'); current.correct++; log(`<span style="color:var(--accent2)">✔ Tačno</span> — ${q.q}`); }
+  else{ elem.classList.add('wrong'); // reveal correct
+    [...optionsEl.children].forEach((c,idx)=>{ if(idx===q.correct) c.classList.add('correct'); });
+    log(`<span style="color:#ff7a7a">✖ Netočno</span> — ${q.q}`);
+  }
+  setTimeout(()=> nextQuestion(),900);
+}
+
+function nextQuestion(){ if(!current) return; current.idx++; if(current.idx<current.total) showQuestion(); else finishQuiz(); }
+
+function finishQuiz(){ stopTimer(); // scoring
+  const earnedBase = current.correct * 15; const earned = (current.correct===current.total)? 60 : earnedBase; xp += earned; // level up simple
+  if(xp>=xpNeeded){ level++; xp -= xpNeeded; xpNeeded = Math.round(xpNeeded*1.35); log('LEVEL UP — Sada si level '+level); }
+  updateStats(); log(`<strong>Kviz: ${current.subj} (${current.diff}) završen.</strong> Tačno: ${current.correct}/${current.total}. XP: ${earned}`);
+  questionCard.style.display='none'; current=null; progressFill.style.width='100%'; qIndexEl.textContent = current? current.idx: current; }
+
+function onTimeout(){ log('Vrijeme isteklo za pitanje.'); // reveal correct and move on
+  [...optionsEl.children].forEach((c,idx)=>{ c.style.pointerEvents='none'; if(idx===current.list[current.idx].correct) c.classList.add('correct'); });
+  setTimeout(()=> nextQuestion(),900);
+}
+
+function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]] } return a; }
+
+// init
+updateStats();
+</script>
+</body>
+</html>
